@@ -26,6 +26,7 @@ public class ItineraryController {
     private BookingRepository bookingRepository;
 
     @GetMapping("/bookings/{bookingId}/itinerary")
+    @PreAuthorize("@bookingAccess.allowed(#bookingId, authentication)")
     public ResponseEntity<Itinerary> getItineraryByBookingId(@PathVariable Long bookingId) {
         return itineraryRepository.findByBookingId(bookingId)
                 .map(ResponseEntity::ok)

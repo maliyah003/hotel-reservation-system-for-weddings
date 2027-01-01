@@ -309,7 +309,7 @@
 
         async function loadBallrooms() {
             try {
-                const response = await fetch('/api/bookings/ballrooms');
+                const response = await fetch('/api/ballrooms');
                 if (!response.ok) throw new Error('Could not load venues');
                 const ballrooms = await response.json();
                 checkBallroomSelect.innerHTML = '<option value="">Select a ballroom</option>';

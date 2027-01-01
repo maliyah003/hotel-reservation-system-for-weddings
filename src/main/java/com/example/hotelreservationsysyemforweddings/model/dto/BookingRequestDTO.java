@@ -16,8 +16,9 @@ public class BookingRequestDTO {
     @NotNull(message = "Wedding package ID cannot be null")
     private Long weddingPackageId;
 
-    private double totalPrice;
+    private Double totalPrice; // the total the customer was shown; the server works out the real one
     private List<Long> vendorIds;
+    private List<Long> addonIds;
 
     // Getters and Setters
     public LocalDate getBookingDate() { return bookingDate; }
@@ -26,8 +27,10 @@ public class BookingRequestDTO {
     public void setBallroomId(Long ballroomId) { this.ballroomId = ballroomId; }
     public Long getWeddingPackageId() { return weddingPackageId; }
     public void setWeddingPackageId(Long weddingPackageId) { this.weddingPackageId = weddingPackageId; }
-    public double getTotalPrice() { return totalPrice; }
-    public void setTotalPrice(double totalPrice) { this.totalPrice = totalPrice; }
+    public Double getTotalPrice() { return totalPrice; }
+    public void setTotalPrice(Double totalPrice) { this.totalPrice = totalPrice; }
+    public List<Long> getAddonIds() { return addonIds; }
+    public void setAddonIds(List<Long> addonIds) { this.addonIds = addonIds; }
     public List<Long> getVendorIds() { return vendorIds; }
     public void setVendorIds(List<Long> vendorIds) { this.vendorIds = vendorIds; }
 }

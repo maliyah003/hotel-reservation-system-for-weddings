@@ -202,7 +202,7 @@
                     if(pkg.optionalServices && pkg.optionalServices.length > 0){
                         addonsHtml += `<div class="mt-4 pt-4 border-t"><h4 class="font-semibold text-sm mb-2">Optional Add-ons</h4><div class="space-y-2">`;
                         pkg.optionalServices.forEach(addon => {
-                            addonsHtml += `<label class="flex items-center text-sm"><input type="checkbox" class="h-4 w-4 text-amber-600 addon-checkbox" data-price="${addon.price}" data-name="${addon.name}"><span class="ml-3">${addon.name}</span><span class="ml-auto font-medium">+ LKR ${addon.price.toLocaleString()}</span></label>`;
+                            addonsHtml += `<label class="flex items-center text-sm"><input type="checkbox" class="h-4 w-4 text-amber-600 addon-checkbox" data-id="${addon.id}" data-price="${addon.price}" data-name="${addon.name}"><span class="ml-3">${addon.name}</span><span class="ml-auto font-medium">+ LKR ${addon.price.toLocaleString()}</span></label>`;
                         });
                         addonsHtml += `</div></div>`;
                     }
@@ -216,7 +216,7 @@
                     card.querySelector('.select-package-btn').addEventListener('click', () => {
                         state.selectedPackage = pkg;
                         state.selectedAddons = [];
-                        card.querySelectorAll('.addon-checkbox:checked').forEach(c => state.selectedAddons.push({ name: c.dataset.name, price: parseFloat(c.dataset.price) }));
+                        card.querySelectorAll('.addon-checkbox:checked').forEach(c => state.selectedAddons.push({ id: Number(c.dataset.id), name: c.dataset.name, price: parseFloat(c.dataset.price) }));
                         loadVendors();
                         showStep(step3);
                     });
@@ -283,9 +283,12 @@
             try {
                 const phoneRes = await fetch(API.updatePhone, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone }) });
                 if (!phoneRes.ok) throw new Error('Could not update phone number.');
-                const bookingData = { bookingDate: state.bookingDate, ballroomId: state.ballroomId, weddingPackageId: state.selectedPackage.id, totalPrice: state.totalPrice, vendorIds: state.selectedVendors.map(v => v.id) };
+                const bookingData = { bookingDate: state.bookingDate, ballroomId: state.ballroomId, weddingPackageId: state.selectedPackage.id, totalPrice: state.totalPrice, vendorIds: state.selectedVendors.map(v => v.id), addonIds: state.selectedAddons.map(a => a.id) };
                 const bookingRes = await fetch(API.booking, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(bookingData) });
-                if(!bookingRes.ok) throw new Error('Booking failed. Please try again.');
+                if (!bookingRes.ok) {
+                    const problem = await bookingRes.json().catch(() => ({}));
+                    throw new Error(problem.message || 'Booking failed. Please try again.');
+                }
                 showStep(bookingSuccess);
             } catch (error) {
                 alert(error.message);

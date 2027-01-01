@@ -1,5 +1,6 @@
 package com.example.hotelreservationsysyemforweddings.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.example.hotelreservationsysyemforweddings.model.Ballroom;
 import com.example.hotelreservationsysyemforweddings.model.Booking;
 import com.example.hotelreservationsysyemforweddings.model.Customer;
@@ -79,6 +80,7 @@ public class BookingController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("@bookingAccess.allowed(#id, authentication)")
     public ResponseEntity<?> updateBooking(@PathVariable Long id, @RequestBody Map<String, String> payload) {
         try {
             LocalDate newDate = LocalDate.parse(payload.get("bookingDate"));
@@ -92,7 +94,7 @@ public class BookingController {
 
         } catch (IllegalStateException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
-        } catch (NoSuchElementException e) {
+        } catch (NoSuchElementException | IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of("message", "An unexpected error occurred."));
@@ -100,8 +102,19 @@ public class BookingController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("@bookingAccess.allowed(#id, authentication)")
     public ResponseEntity<?> cancelBooking(@PathVariable Long id) {
         bookingService.deleteBooking(id);
         return ResponseEntity.ok().build();
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<?> handleConflict(IllegalStateException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
+    }
+
+    @ExceptionHandler(NoSuchElementException.class)
+    public ResponseEntity<?> handleMissing(NoSuchElementException e) {
+        return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
     }
 }

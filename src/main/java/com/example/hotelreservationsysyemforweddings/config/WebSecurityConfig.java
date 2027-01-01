@@ -1,5 +1,6 @@
 package com.example.hotelreservationsysyemforweddings.config;
 
+import org.springframework.http.HttpMethod;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -36,11 +37,15 @@ public class WebSecurityConfig {
                                 "/", "/index.html", "/login.html", "/register.html",
                                 "/images/**", "/fonts/**",
                                 "/api/auth/register",
-                                "/api/ballrooms",
-                                "/api/packages",
                                 "/api/bookings/check-availability",
                                 "/api/vendors"
                         ).permitAll()
+                        // Anyone can look at ballrooms and packages; only senior staff can change them
+                        .requestMatchers(HttpMethod.GET, "/api/ballrooms", "/api/packages").permitAll()
+                        .requestMatchers("/api/ballrooms/**", "/api/packages/**").hasAnyRole("COORDINATOR", "HOTEL_MANAGER", "IT_OFFICER")
+                        // Only staff can list every booking; only customers can make one
+                        .requestMatchers(HttpMethod.GET, "/api/bookings").hasAnyRole("RECEPTIONIST", "COORDINATOR", "HOTEL_MANAGER", "IT_OFFICER")
+                        .requestMatchers(HttpMethod.POST, "/api/bookings").hasRole("CUSTOMER")
 
                         // --- Role-Based Admin Page Access ---
                         .requestMatchers("/admin-manage-users.html").hasRole("IT_OFFICER")
