@@ -75,10 +75,15 @@ On Windows, use `gradlew.bat` instead of `./gradlew`.
 
 Open <http://localhost:8080>. This mode keeps its data in a `data` folder inside the project.
 
-The site starts empty. Sign in as `it.officer@hotel.com`, using the starting password in [`AdminDataInitializer.java`](src/main/java/com/example/hotelreservationsysyemforweddings/config/AdminDataInitializer.java), then add a ballroom and a package. After that, register as a customer and make a booking.
+The first start creates an IT officer account, `it.officer@hotel.com`, and prints its random password in the terminal once. To choose your own, put it in a file named `secrets.properties` next to `build.gradle`, which Git ignores:
 
-> [!WARNING]
-> The starting admin password is public, because it is in this repository. Change it in the code before you start the site for the first time anywhere public.
+```properties
+admin.password=at-least-12-characters
+```
+
+Changing that line and restarting resets the password. You can also set it with the `ADMIN_PASSWORD` environment variable.
+
+The site starts empty, so sign in as the IT officer and add a ballroom and a package. Then register as a customer and make a booking.
 
 <details>
 <summary><b>Run it with MySQL</b></summary>
@@ -86,7 +91,7 @@ The site starts empty. Sign in as `it.officer@hotel.com`, using the starting pas
 <br>
 
 1. Create an empty database called `wedding_db`. The tables are created for you.
-2. Make a file named `secrets.properties` next to `build.gradle`. Git ignores it.
+2. Add your MySQL password to `secrets.properties`.
 
    ```properties
    spring.datasource.password=your-mysql-password
