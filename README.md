@@ -41,7 +41,7 @@
 ## How it fits together
 
 ```mermaid
-flowchart LR
+flowchart TB
     C[Customer pages] --> S
     A[Staff pages] --> S
     S[Spring Security<br>login and roles] --> R[REST controllers]
