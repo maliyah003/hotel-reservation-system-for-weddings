@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Manage Itineraries</title>
+    <link rel="icon" href="images/LinkedinArtboard 1.png" type="image/x-icon">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+    </style>
+</head>
+<body class="antialiased">
+
+<header class="bg-white sticky top-0 z-40 border-b border-slate-200">
+    <div class="container mx-auto px-4 lg:px-8">
+        <div class="flex justify-between items-center py-3">
+            <a href="index.html"><img src="images/LinkedinArtboard 3.png" alt="Golden-Palm Logo" class="h-14"></a>
+            <a href="/admin-dashboard.html" class="text-sm font-semibold text-slate-600 hover:text-amber-600">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+            </a>
+        </div>
+    </div>
+</header>
+
+<main class="container mx-auto px-4 lg:px-8 py-8 md:py-12">
+    <div class="mb-10">
+        <h1 class="text-3xl font-bold text-slate-800">Manage Wedding Itineraries</h1>
+        <p class="mt-1 text-slate-500">Select a booking to create or edit its detailed event schedule.</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div class="lg:col-span-1 bg-white p-6 rounded-xl shadow-sm border border-slate-200 h-fit">
+            <h2 class="text-xl font-semibold text-slate-800 mb-4">Select a Booking</h2>
+            <div id="booking-list" class="space-y-2 max-h-[60vh] overflow-y-auto">
+                <p class="text-slate-500">Loading bookings...</p>
+            </div>
+        </div>
+
+        <div class="lg:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+            <div id="itinerary-editor-panel" class="hidden">
+                <div class="border-b pb-4 mb-4">
+                    <h2 class="text-xl font-semibold text-slate-800">Editing Itinerary for:</h2>
+                    <p id="selected-booking-info" class="text-slate-600"></p>
+                </div>
+                <form id="itinerary-form">
+                    <div id="itinerary-items-container" class="space-y-3">
+                    </div>
+                    <div class="mt-4 flex justify-between items-center">
+                        <button type="button" id="add-item-btn" class="text-sm font-semibold text-amber-600 hover:text-amber-700 flex items-center">
+                            <i class="fas fa-plus-circle mr-2"></i> Add Event Item
+                        </button>
+                        <button id="delete-itinerary-btn" type="button" class="hidden text-sm font-semibold text-red-600 hover:text-red-800">
+                            <i class="fas fa-trash-alt mr-1"></i> Delete Entire Itinerary
+                        </button>
+                    </div>
+                    <div class="mt-6 border-t pt-4 flex justify-end">
+                        <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 px-6 rounded-lg">Save Itinerary</button>
+                    </div>
+                </form>
+            </div>
+            <div id="placeholder-panel" class="text-center py-20">
+                <i class="fas fa-list-alt text-5xl text-slate-300"></i>
+                <p class="mt-4 text-slate-500">Please select a booking from the list to begin.</p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const bookingListContainer = document.getElementById('booking-list');
+        const editorPanel = document.getElementById('itinerary-editor-panel');
+        const placeholderPanel = document.getElementById('placeholder-panel');
+        const selectedBookingInfo = document.getElementById('selected-booking-info');
+        const itemsContainer = document.getElementById('itinerary-items-container');
+        const addItemBtn = document.getElementById('add-item-btn');
+        const itineraryForm = document.getElementById('itinerary-form');
+        const deleteItineraryBtn = document.getElementById('delete-itinerary-btn');
+
+        let allBookings = [];
+        let selectedBooking = null;
+
+        const formatDate = (dateString) => new Date(dateString).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
+        function createItineraryItemRow(item = { eventTime: '', eventName: '', description: '' }) {
+            const div = document.createElement('div');
+            div.className = 'itinerary-item-row grid grid-cols-1 md:grid-cols-12 gap-2 items-center';
+            div.innerHTML = `
+            <input type="text" value="${item.eventTime}" placeholder="Time (e.g., 6:00 PM)" class="md:col-span-2 border border-slate-300 rounded-lg p-2 item-time">
+            <input type="text" value="${item.eventName}" placeholder="Event Name" class="md:col-span-3 border border-slate-300 rounded-lg p-2 item-name">
+            <input type="text" value="${item.description}" placeholder="Description" class="md:col-span-6 border border-slate-300 rounded-lg p-2 item-desc">
+            <button type="button" class="md:col-span-1 text-slate-400 hover:text-red-500 remove-item-btn"><i class="fas fa-trash"></i></button>
+        `;
+            itemsContainer.appendChild(div);
+        }
+
+        itemsContainer.addEventListener('click', e => {
+            if (e.target.closest('.remove-item-btn')) {
+                e.target.closest('.itinerary-item-row').remove();
+            }
+        });
+
+        addItemBtn.addEventListener('click', () => createItineraryItemRow());
+
+        function displayEditor(booking) {
+            selectedBooking = booking;
+            placeholderPanel.classList.add('hidden');
+            editorPanel.classList.remove('hidden');
+
+            selectedBookingInfo.textContent = `${booking.customer.name} on ${formatDate(booking.bookingDate)}`;
+            itemsContainer.innerHTML = ''; // Clear previous items
+
+            if (booking.itinerary && booking.itinerary.items.length > 0) {
+                booking.itinerary.items.forEach(createItineraryItemRow);
+                deleteItineraryBtn.classList.remove('hidden');
+            } else {
+                createItineraryItemRow(); // Start with one empty row
+                deleteItineraryBtn.classList.add('hidden');
+            }
+        }
+
+        function renderBookingList() {
+            bookingListContainer.innerHTML = '';
+            allBookings.forEach(booking => {
+                const div = document.createElement('div');
+                div.className = 'p-3 rounded-lg cursor-pointer border';
+                div.innerHTML = `
+                <p class="font-semibold text-slate-800">${booking.customer.name}</p>
+                <p class="text-sm text-slate-500">${formatDate(booking.bookingDate)} - ${booking.ballroom.name}</p>
+            `;
+                if (selectedBooking && booking.id === selectedBooking.id) {
+                    div.classList.add('bg-amber-100', 'border-amber-300');
+                } else {
+                    div.classList.add('bg-white', 'hover:bg-slate-50');
+                }
+
+                div.addEventListener('click', () => {
+                    displayEditor(booking);
+                    renderBookingList(); // Re-render to show selection
+                });
+                bookingListContainer.appendChild(div);
+            });
+        }
+
+        async function fetchBookings() {
+            try {
+                const response = await fetch('/api/bookings');
+                if (!response.ok) throw new Error('Failed to fetch bookings.');
+                allBookings = await response.json();
+                allBookings.sort((a, b) => new Date(b.bookingDate) - new Date(a.bookingDate)); // Newest first
+                renderBookingList();
+            } catch (error) {
+                bookingListContainer.innerHTML = `<p class="text-red-500">${error.message}</p>`;
+            }
+        }
+
+        itineraryForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!selectedBooking) return;
+
+            const items = [];
+            document.querySelectorAll('.itinerary-item-row').forEach(row => {
+                const eventTime = row.querySelector('.item-time').value.trim();
+                const eventName = row.querySelector('.item-name').value.trim();
+                const description = row.querySelector('.item-desc').value.trim();
+                if (eventName) { // Only save rows with an event name
+                    items.push({ eventTime, eventName, description });
+                }
+            });
+
+            try {
+                const response = await fetch(`/api/bookings/${selectedBooking.id}/itinerary`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(items)
+                });
+                if (!response.ok) throw new Error('Failed to save itinerary.');
+                alert('Itinerary saved successfully!');
+                // Refresh data
+                await fetchBookings();
+                // Find the updated booking and re-display editor
+                const updatedBooking = allBookings.find(b => b.id === selectedBooking.id);
+                if(updatedBooking) displayEditor(updatedBooking);
+
+            } catch (error) {
+                alert(error.message);
+            }
+        });
+
+        deleteItineraryBtn.addEventListener('click', async () => {
+            if (!selectedBooking || !confirm('Are you sure you want to delete this entire itinerary?')) return;
+
+            try {
+                const response = await fetch(`/api/bookings/${selectedBooking.id}/itinerary`, { method: 'DELETE' });
+                if (!response.ok) throw new Error('Failed to delete itinerary.');
+                alert('Itinerary deleted successfully!');
+                // Refresh data
+                await fetchBookings();
+                const updatedBooking = allBookings.find(b => b.id === selectedBooking.id);
+                if (updatedBooking) {
+                    // Manually remove itinerary from local object to reflect deletion
+                    delete updatedBooking.itinerary;
+                    displayEditor(updatedBooking);
+                }
+            } catch (error) {
+                alert(error.message);
+            }
+        });
+
+        fetchBookings();
+    });
+</script>
+
+</body>
+</html>
